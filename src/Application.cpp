@@ -4,8 +4,13 @@
 
 void Application::run() {
     initWindow();
+    initVulkan();
     mainLoop();
     cleanup();
+}
+
+void Application::initVulkan() {
+    m_vulkanContext.initialize(m_window);
 }
 
 void Application::initWindow() {
@@ -37,6 +42,9 @@ void Application::mainLoop() {
 }
 
 void Application::cleanup() {
+    // Cleanup Vulkan
+    m_vulkanContext.cleanup();
+
     // Destroy GLFW window
     if (m_window) {
         glfwDestroyWindow(m_window);
