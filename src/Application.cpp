@@ -11,6 +11,7 @@ void Application::run() {
 
 void Application::initVulkan() {
     m_vulkanContext.initialize(m_window);
+    m_swapChain.create(m_vulkanContext, m_window);
 }
 
 void Application::initWindow() {
@@ -42,6 +43,9 @@ void Application::mainLoop() {
 }
 
 void Application::cleanup() {
+    // Cleanup swap chain first
+    m_swapChain.cleanup(m_vulkanContext.getDevice());
+
     // Cleanup Vulkan
     m_vulkanContext.cleanup();
 
