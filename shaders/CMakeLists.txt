@@ -8,6 +8,10 @@ endif()
 set(SHADER_SOURCES
     triangle.vert
     triangle.frag
+    quad.vert
+    quad.frag
+    tonemap.frag
+    chromaticity.frag
 )
 
 set(SHADER_OUTPUT_DIR ${CMAKE_BINARY_DIR}/shaders)

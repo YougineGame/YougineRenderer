@@ -2,6 +2,8 @@
 #include <iostream>
 #include <stdexcept>
 
+// アプリケーションのエントリポイント。
+// Applicationインスタンスを生成し、例外処理付きで実行する。
 int main() {
     Application app;
 

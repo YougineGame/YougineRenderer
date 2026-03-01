@@ -4,6 +4,9 @@
 #include <algorithm>
 #include <iostream>
 
+// 最適な設定でスワップチェーンを作成する。
+// グラフィックスキューとプレゼントキューが同じファミリーの場合はEXCLUSIVE共有モード、
+// 異なる場合はCONCURRENTモード（明示的な転送なしにキューファミリー間でイメージを使用可能）を使用する。
 void SwapChain::create(VulkanContext& context, GLFWwindow* window) {
     SwapChainSupportDetails swapChainSupport = querySwapChainSupport(
         context.getPhysicalDevice(), context.getSurface());
@@ -12,7 +15,7 @@ void SwapChain::create(VulkanContext& context, GLFWwindow* window) {
     VkPresentModeKHR presentMode = chooseSwapPresentMode(swapChainSupport.presentModes);
     VkExtent2D extent = chooseSwapExtent(swapChainSupport.capabilities, window);
 
-    // Request one more image than minimum for triple buffering
+    // トリプルバッファリングのために最小数より1枚多くリクエストする
     uint32_t imageCount = swapChainSupport.capabilities.minImageCount + 1;
     if (swapChainSupport.capabilities.maxImageCount > 0 &&
         imageCount > swapChainSupport.capabilities.maxImageCount) {
@@ -54,7 +57,7 @@ void SwapChain::create(VulkanContext& context, GLFWwindow* window) {
         throw std::runtime_error("Failed to create swap chain!");
     }
 
-    // Get swap chain images
+    // スワップチェーンイメージを取得
     vkGetSwapchainImagesKHR(context.getDevice(), m_swapChain, &imageCount, nullptr);
     m_images.resize(imageCount);
     vkGetSwapchainImagesKHR(context.getDevice(), m_swapChain, &imageCount, m_images.data());
@@ -68,6 +71,7 @@ void SwapChain::create(VulkanContext& context, GLFWwindow* window) {
               << extent.width << "x" << extent.height << ")" << std::endl;
 }
 
+// 全イメージビューとスワップチェーンを破棄する。イメージはスワップチェーンと共に自動的に破棄される。
 void SwapChain::cleanup(VkDevice device) {
     for (auto imageView : m_imageViews) {
         vkDestroyImageView(device, imageView, nullptr);
@@ -82,6 +86,7 @@ void SwapChain::cleanup(VkDevice device) {
     std::cout << "Swap chain cleaned up" << std::endl;
 }
 
+// 物理デバイスにサーフェスの能力、サポートされるフォーマット、プレゼントモードを問い合わせる。
 SwapChain::SwapChainSupportDetails SwapChain::querySwapChainSupport(
     VkPhysicalDevice device, VkSurfaceKHR surface) {
 
@@ -106,10 +111,12 @@ SwapChain::SwapChainSupportDetails SwapChain::querySwapChainSupport(
     return details;
 }
 
+// スワップチェーンに最適なサーフェスフォーマットを選択する。
+// B8G8R8A8_SRGBはチャネルあたり8ビットの標準カラーで、知覚的に正しいガンマを提供する。
 VkSurfaceFormatKHR SwapChain::chooseSwapSurfaceFormat(
     const std::vector<VkSurfaceFormatKHR>& availableFormats) {
 
-    // Prefer SRGB color space with B8G8R8A8 format
+    // B8G8R8A8フォーマットのSRGB色空間を優先
     for (const auto& availableFormat : availableFormats) {
         if (availableFormat.format == VK_FORMAT_B8G8R8A8_SRGB &&
             availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
@@ -117,14 +124,17 @@ VkSurfaceFormatKHR SwapChain::chooseSwapSurfaceFormat(
         }
     }
 
-    // Fallback to first available format
+    // 利用可能な最初のフォーマットにフォールバック
     return availableFormats[0];
 }
 
+// プレゼンテーションモードを選択する。
+// MAILBOX: 低遅延のトリプルバッファリング（ブロックせずキュー内のイメージを置き換える）。
+// FIFO: 常に利用可能、垂直同期を提供する（キューが満杯の時ブロックする）。
 VkPresentModeKHR SwapChain::chooseSwapPresentMode(
     const std::vector<VkPresentModeKHR>& availablePresentModes) {
 
-    // Prefer mailbox (triple buffering) for low latency
+    // 低遅延のためMAILBOX（トリプルバッファリング）を優先
     for (const auto& availablePresentMode : availablePresentModes) {
         if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR) {
             std::cout << "Using Mailbox present mode (triple buffering)" << std::endl;
@@ -132,11 +142,14 @@ VkPresentModeKHR SwapChain::chooseSwapPresentMode(
         }
     }
 
-    // FIFO is always available (vsync)
+    // FIFOは常に利用可能（垂直同期）
     std::cout << "Using FIFO present mode (vsync)" << std::endl;
     return VK_PRESENT_MODE_FIFO_KHR;
 }
 
+// スワップチェーンイメージの解像度を決定する。
+// currentExtentがUINT32_MAXの場合、サーフェスサイズは未定義なのでウィンドウから取得する。
+// それ以外の場合、サーフェスが既にエクステントを定義しているのでそのまま使用する。
 VkExtent2D SwapChain::chooseSwapExtent(
     const VkSurfaceCapabilitiesKHR& capabilities, GLFWwindow* window) {
 
@@ -160,6 +173,8 @@ VkExtent2D SwapChain::chooseSwapExtent(
     return actualExtent;
 }
 
+// 各スワップチェーンイメージに対して2Dイメージビューを作成する。
+// イメージビューはイメージへのアクセス方法（フォーマット、アスペクト、ミップレベル、配列レイヤー）を定義する。
 void SwapChain::createImageViews(VkDevice device) {
     m_imageViews.resize(m_images.size());
 

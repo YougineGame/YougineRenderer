@@ -10,6 +10,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(Vulkan REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
+find_package(Stb REQUIRED)
 
 # ソースファイル
 set(SOURCES
@@ -18,6 +19,8 @@ set(SOURCES
     src/VulkanContext.cpp
     src/SwapChain.cpp
     src/Pipeline.cpp
+    src/Texture.cpp
+    src/HdrFramebuffer.cpp
 )
 
 set(HEADERS
@@ -33,6 +36,7 @@ add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 # インクルードディレクトリ
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${Stb_INCLUDE_DIR}
 )
 
 # ライブラリリンク
@@ -44,10 +48,17 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 # コンパイラ警告
 if(MSVC)
-    target_compile_options(${PROJECT_NAME} PRIVATE /W4)
+    target_compile_options(${PROJECT_NAME} PRIVATE /W4 /utf-8)
 else()
     target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 # シェーダーサブディレクトリ追加
 add_subdirectory(shaders)
+
+# テクスチャをbuildディレクトリへコピー
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    ${CMAKE_SOURCE_DIR}/textures ${CMAKE_BINARY_DIR}/textures
+    COMMENT "Copying textures to build directory"
+)

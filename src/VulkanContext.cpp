@@ -4,7 +4,8 @@
 #include <set>
 #include <cstring>
 
-// Debug callback function
+// バリデーションレイヤーのデバッグコールバック。WARNING以上の重要度のメッセージを標準エラーに出力する。
+// VK_FALSEを返すことで、メッセージを発生させたVulkan呼び出しが中断されないことを示す。
 static VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
     VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
     VkDebugUtilsMessageTypeFlagsEXT messageType,
@@ -17,7 +18,8 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
     return VK_FALSE;
 }
 
-// Proxy functions for debug messenger (not loaded by default)
+// vkGetInstanceProcAddr経由でvkCreateDebugUtilsMessengerEXTをロード・呼び出すプロキシ関数。
+// この拡張関数はVulkanローダーによってデフォルトではロードされないため必要。
 VkResult CreateDebugUtilsMessengerEXT(
     VkInstance instance,
     const VkDebugUtilsMessengerCreateInfoEXT* pCreateInfo,
@@ -32,6 +34,7 @@ VkResult CreateDebugUtilsMessengerEXT(
     return VK_ERROR_EXTENSION_NOT_PRESENT;
 }
 
+// vkGetInstanceProcAddr経由でvkDestroyDebugUtilsMessengerEXTをロード・呼び出すプロキシ関数。
 void DestroyDebugUtilsMessengerEXT(
     VkInstance instance,
     VkDebugUtilsMessengerEXT debugMessenger,
@@ -44,6 +47,7 @@ void DestroyDebugUtilsMessengerEXT(
     }
 }
 
+// Vulkanコンテキストの完全な初期化: インスタンス、デバッグメッセンジャー、サーフェス、物理デバイス、論理デバイス。
 void VulkanContext::initialize(GLFWwindow* window) {
     createInstance();
     setupDebugMessenger();
@@ -54,6 +58,7 @@ void VulkanContext::initialize(GLFWwindow* window) {
     std::cout << "Vulkan initialized successfully" << std::endl;
 }
 
+// 全Vulkanオブジェクトを逆順で破棄する: デバイス -> デバッグメッセンジャー -> サーフェス -> インスタンス。
 void VulkanContext::cleanup() {
     if (m_device != VK_NULL_HANDLE) {
         vkDestroyDevice(m_device, nullptr);
@@ -74,6 +79,9 @@ void VulkanContext::cleanup() {
     std::cout << "Vulkan cleaned up" << std::endl;
 }
 
+// Vulkan API 1.3をターゲットとしたVkInstanceを作成する。
+// GLFWが必要とするサーフェス拡張とバリデーションレイヤー（デバッグビルドのみ）を有効化する。
+// pNextにデバッグメッセンジャーをチェーンし、インスタンス作成/破棄時のバリデーションメッセージもキャプチャする。
 void VulkanContext::createInstance() {
     if (m_enableValidationLayers && !checkValidationLayerSupport()) {
         throw std::runtime_error("Validation layers requested, but not available!");
@@ -100,7 +108,7 @@ void VulkanContext::createInstance() {
         createInfo.enabledLayerCount = static_cast<uint32_t>(m_validationLayers.size());
         createInfo.ppEnabledLayerNames = m_validationLayers.data();
 
-        // Setup debug messenger for instance creation/destruction
+        // インスタンス作成/破棄時のデバッグメッセンジャーを設定
         debugCreateInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
         debugCreateInfo.messageSeverity =
             VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
@@ -124,6 +132,8 @@ void VulkanContext::createInstance() {
     std::cout << "Vulkan instance created" << std::endl;
 }
 
+// バリデーションレイヤー出力用の永続的なデバッグメッセンジャーを設定する。
+// 全種別（一般、バリデーション、パフォーマンス）のVERBOSE、WARNING、ERRORメッセージをキャプチャする。
 void VulkanContext::setupDebugMessenger() {
     if (!m_enableValidationLayers) return;
 
@@ -146,6 +156,8 @@ void VulkanContext::setupDebugMessenger() {
     std::cout << "Debug messenger set up" << std::endl;
 }
 
+// GLFWの抽象化を使用してプラットフォーム固有のウィンドウサーフェスを作成する。
+// サーフェスはスワップチェーンサポートの問い合わせとレンダリング済みイメージの表示に必要。
 void VulkanContext::createSurface(GLFWwindow* window) {
     if (glfwCreateWindowSurface(m_instance, window, nullptr, &m_surface) != VK_SUCCESS) {
         throw std::runtime_error("Failed to create window surface!");
@@ -154,6 +166,8 @@ void VulkanContext::createSurface(GLFWwindow* window) {
     std::cout << "Window surface created" << std::endl;
 }
 
+// 全物理デバイス（GPU）を列挙し、必要なキューファミリーとデバイス拡張（VK_KHR_swapchain）を
+// サポートする最初のデバイスを選択する。
 void VulkanContext::pickPhysicalDevice() {
     uint32_t deviceCount = 0;
     vkEnumeratePhysicalDevices(m_instance, &deviceCount, nullptr);
@@ -181,6 +195,8 @@ void VulkanContext::pickPhysicalDevice() {
     std::cout << "Selected GPU: " << deviceProperties.deviceName << std::endl;
 }
 
+// 各ユニークなキューファミリー（グラフィックス＋プレゼント）のキューを持つ論理デバイスを作成する。
+// グラフィックスとプレゼントが同じファミリーの場合、重複キュー作成を避けるためsetを使用する。
 void VulkanContext::createLogicalDevice() {
     QueueFamilyIndices indices = findQueueFamilies(m_physicalDevice);
 
@@ -230,6 +246,7 @@ void VulkanContext::createLogicalDevice() {
     std::cout << "Logical device created" << std::endl;
 }
 
+// 要求されたバリデーションレイヤー（例: VK_LAYER_KHRONOS_validation）が全て利用可能かチェックする。
 bool VulkanContext::checkValidationLayerSupport() {
     uint32_t layerCount;
     vkEnumerateInstanceLayerProperties(&layerCount, nullptr);
@@ -252,6 +269,7 @@ bool VulkanContext::checkValidationLayerSupport() {
     return true;
 }
 
+// 必要なインスタンス拡張を取得する: GLFWサーフェス拡張 + VK_EXT_debug_utils（バリデーション有効時）。
 std::vector<const char*> VulkanContext::getRequiredExtensions() {
     uint32_t glfwExtensionCount = 0;
     const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
@@ -265,10 +283,11 @@ std::vector<const char*> VulkanContext::getRequiredExtensions() {
     return extensions;
 }
 
+// 物理デバイスが必要なキューファミリーを持ち、VK_KHR_swapchainをサポートするかチェックする。
 bool VulkanContext::isDeviceSuitable(VkPhysicalDevice device) {
     QueueFamilyIndices indices = findQueueFamilies(device);
 
-    // Check device extension support
+    // デバイス拡張のサポートを確認
     uint32_t extensionCount;
     vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, nullptr);
     std::vector<VkExtensionProperties> availableExtensions(extensionCount);
@@ -282,6 +301,22 @@ bool VulkanContext::isDeviceSuitable(VkPhysicalDevice device) {
     return indices.isComplete() && requiredExtensions.empty();
 }
 
+// 要求されたメモリプロパティ（例: HOST_VISIBLE | HOST_COHERENT）を満たすメモリタイプのインデックスを返す。
+uint32_t VulkanContext::findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties) const {
+    VkPhysicalDeviceMemoryProperties memProperties;
+    vkGetPhysicalDeviceMemoryProperties(m_physicalDevice, &memProperties);
+
+    for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++) {
+        if ((typeFilter & (1u << i)) &&
+            (memProperties.memoryTypes[i].propertyFlags & properties) == properties) {
+            return i;
+        }
+    }
+    throw std::runtime_error("Failed to find suitable memory type!");
+}
+
+// デバイスの全キューファミリーを走査し、グラフィックス操作（VK_QUEUE_GRAPHICS_BIT）と
+// サーフェスプレゼンテーションをサポートするものを検索する。
 VulkanContext::QueueFamilyIndices VulkanContext::findQueueFamilies(VkPhysicalDevice device) {
     QueueFamilyIndices indices;
 
