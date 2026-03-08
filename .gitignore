@@ -22,3 +22,9 @@ cmake-build-*/
 # OS
 .DS_Store
 Thumbs.db
+
+# Claude Code
+.claude/
+
+# 参考資料
+Vulkan-Guide-main/
