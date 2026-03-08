@@ -1,68 +1,65 @@
-# YougineRender - Vulkan Renderer
+# YougineRender
 
-Vulkan APIを使用したカラフルな三角形を描画するクロスプラットフォームレンダリングアプリケーション。
+Vulkan を使った HDR レンダラー。Rec.2020 / HDR10 (PQ) 出力に対応。
 
 ## 必要な環境
 
-- **Vulkan SDK 1.3+** - [LunarG Vulkan SDK](https://vulkan.lunarg.com/)からダウンロード
-- **CMake 3.15+**
-- **C++20対応コンパイラ**
-  - Visual Studio 2019以降
-  - GCC 10以降
-  - Clang 10以降
-- **vcpkg** - パッケージ管理ツール
+- Windows 10/11 (HDR対応ディスプレイ推奨)
+- [Vulkan SDK](https://vulkan.lunarg.com/) 1.3以上
+- [vcpkg](https://github.com/microsoft/vcpkg)
+- CMake 3.15以上
+- Visual Studio 2019/2022 (MSVC)
 
-## セットアップ手順
+## セットアップ
 
-### 1. vcpkgのインストール（未インストールの場合）
+### 1. vcpkg のインストール
 
-```bash
-git clone https://github.com/microsoft/vcpkg.git
-cd vcpkg
-.\bootstrap-vcpkg.bat
+```bat
+git clone https://github.com/microsoft/vcpkg.git C:\tools\vcpkg
+cd C:\tools\vcpkg
+bootstrap-vcpkg.bat
 ```
 
-### 2. 依存関係のインストール
+### 2. 依存ライブラリのインストール
 
-```bash
-vcpkg install glfw3:x64-windows glm:x64-windows
+```bat
+vcpkg install glfw3:x64-windows glm:x64-windows stb:x64-windows
 ```
 
-### 3. プロジェクトのビルド
+### 3. リポジトリのクローン
 
-```bash
-# vcpkg toolchainファイルを指定してCMake設定
-cmake -B build -DCMAKE_TOOLCHAIN_FILE=[vcpkgのパス]/scripts/buildsystems/vcpkg.cmake
+```bat
+git clone <repository-url>
+cd YougineRender
+```
 
-# ビルド
+### 4. ビルド
+
+```bat
+cmake -B build -DCMAKE_TOOLCHAIN_FILE=C:\tools\vcpkg\scripts\buildsystems\vcpkg.cmake
 cmake --build build --config Release
 ```
 
-### 4. 実行
+### 5. 実行
 
-```bash
-.\build\Release\YougineRender.exe
+```bat
+cd build
+Release\YougineRender.exe
 ```
+
+> **注意**: `build/` ディレクトリから実行してください。`shaders/` と `textures/` への相対パスを参照するためです。
+
+## HDR 出力について
+
+HDR10 (ST.2084 PQ) + Rec.2020 で出力します。HDR を有効にするには Windows の設定でディスプレイの HDR をオンにしてください。
+
+HDR 非対応環境では自動的に sRGB にフォールバックします。
 
 ## プロジェクト構成
 
-- `src/` - C++ソースファイル
-- `shaders/` - GLSLシェーダーファイル
-- `build/` - ビルド出力（git除外）
-
-## 開発ロードマップ
-
-- [x] プロジェクトセットアップ
-- [ ] Vulkan初期化
-- [ ] デバイス選択
-- [ ] スワップチェーン作成
-- [ ] グラフィックスパイプライン
-- [ ] カラフルな三角形の描画
-- [ ] ウィンドウリサイズ対応
-- [ ] 頂点バッファ実装
-
-## 参考資料
-
-- [Vulkan Tutorial](https://vulkan-tutorial.com/)
-- [Khronos Vulkan Documentation](https://docs.vulkan.org/)
-- [GLFW Documentation](https://www.glfw.org/documentation.html)
+```
+src/         - C++ソースファイル
+shaders/     - GLSLシェーダーファイル
+textures/    - テクスチャ
+build/       - ビルド出力（git除外）
+```
