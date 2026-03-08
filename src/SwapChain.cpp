@@ -116,15 +116,31 @@ SwapChain::SwapChainSupportDetails SwapChain::querySwapChainSupport(
 VkSurfaceFormatKHR SwapChain::chooseSwapSurfaceFormat(
     const std::vector<VkSurfaceFormatKHR>& availableFormats) {
 
-    // B8G8R8A8フォーマットのSRGB色空間を優先
+    // 利用可能なフォーマットを全て出力
+    std::cout << "Available surface formats (" << availableFormats.size() << "):" << std::endl;
+    for (const auto& f : availableFormats) {
+        std::cout << "  format=" << f.format << " colorSpace=" << f.colorSpace << std::endl;
+    }
+
+    // HDR10 PQ + Rec.2020 (10bit) を優先
     for (const auto& availableFormat : availableFormats) {
-        if (availableFormat.format == VK_FORMAT_B8G8R8A8_SRGB &&
-            availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+        if (availableFormat.format == VK_FORMAT_A2B10G10R10_UNORM_PACK32 &&
+            availableFormat.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT) {
+            std::cout << "Surface format: A2B10G10R10_UNORM + HDR10_ST2084 (Rec.2020 PQ)" << std::endl;
             return availableFormat;
         }
     }
 
-    // 利用可能な最初のフォーマットにフォールバック
+    // フォールバック: sRGB
+    for (const auto& availableFormat : availableFormats) {
+        if (availableFormat.format == VK_FORMAT_B8G8R8A8_SRGB &&
+            availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+            std::cout << "Surface format: B8G8R8A8_SRGB + SRGB_NONLINEAR (fallback)" << std::endl;
+            return availableFormat;
+        }
+    }
+
+    std::cout << "Surface format: fallback to first available" << std::endl;
     return availableFormats[0];
 }
 

@@ -6,28 +6,24 @@ layout(location = 0) in vec2 fragTexCoord;
 
 layout(location = 0) out vec4 outColor;
 
-// ACES フィルミックトーンマッピング (Narkowicz 2015)
-// HDR線形値 [0, inf) を LDR [0, 1] にマップする
-vec3 aces(vec3 x) {
-    const float a = 2.51;
-    const float b = 0.03;
-    const float c = 2.43;
-    const float d = 0.59;
-    const float e = 0.14;
-    return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+// ST.2084 (PQ) OETF: リニア輝度 [nit] → PQ符号化値 [0,1]
+// 1.0 = 10000 nit (HDR10最大輝度)
+vec3 linearToPQ(vec3 L) {
+    const float m1 = 0.1593017578125;
+    const float m2 = 78.84375;
+    const float c1 = 0.8359375;
+    const float c2 = 18.8515625;
+    const float c3 = 18.6875;
+    vec3 Lm = pow(max(L / 10000.0, vec3(0.0)), vec3(m1));
+    return pow((c1 + c2 * Lm) / (1.0 + c3 * Lm), vec3(m2));
 }
 
 void main() {
-    vec3 hdr = texture(hdrSampler, fragTexCoord).rgb;
+    vec3 linear = texture(hdrSampler, fragTexCoord).rgb;
 
-    // 露出補正（1.0以上にするとHDRの効果が顕著になる）
-    const float exposure = 1.0;
-    hdr *= exposure;
+    // テクスチャ値 1.0 = 100 nit (SDR白基準) としてPQエンコード
+    const float referenceWhiteNits = 203.0;
+    vec3 nits = linear * referenceWhiteNits;
 
-    // ACES トーンマッピング
-    vec3 ldr = aces(hdr);
-
-    // スワップチェーンが VK_FORMAT_B8G8R8A8_SRGB の場合、
-    // ハードウェアが線形→sRGB変換を自動で行うため手動ガンマ補正は不要
-    outColor = vec4(ldr, 1.0);
+    outColor = vec4(linearToPQ(nits), 1.0);
 }

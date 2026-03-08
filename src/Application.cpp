@@ -483,7 +483,7 @@ void Application::recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t im
     hdrPassInfo.pClearValues      = &clearBlack;
 
     vkCmdBeginRenderPass(commandBuffer, &hdrPassInfo, VK_SUBPASS_CONTENTS_INLINE);
-    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipeline.getChromaticityPipeline());
+    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipeline.getScenePipeline());
 
     VkBuffer vertexBuffers[] = {m_vertexBuffer};
     VkDeviceSize offsets[]   = {0};
